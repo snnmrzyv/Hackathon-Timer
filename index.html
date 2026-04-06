@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Hackathon Timer | AzTU İnkubasiya Mərkəzi</title>
+    <!-- Google Fonts: Modern & Tech Style -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,500;14..32,700;14..32,800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background: radial-gradient(circle at 20% 30%, #0a0f1e, #03050b);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        /* animated gradient overlay (soft moving light) */
+        body::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 70% 40%, rgba(0, 255, 255, 0.08), transparent 70%);
+            pointer-events: none;
+            animation: slowDrift 18s infinite alternate;
+        }
+
+        @keyframes slowDrift {
+            0% { opacity: 0.3; transform: scale(1); }
+            100% { opacity: 0.7; transform: scale(1.2); }
+        }
+
+        /* Main glass card - DAHA BÖYÜK VƏ GENİŞ */
+        .timer-panel {
+            background: rgba(12, 20, 35, 0.55);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-radius: 4rem;
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            box-shadow: 0 30px 50px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(0, 255, 255, 0.2) inset;
+            padding: 2.5rem 3.5rem;
+            width: 92%;
+            max-width: 950px;     /* Əvvəl 750px idi, indi daha geniş */
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        @media (max-width: 700px) {
+            .timer-panel {
+                padding: 1.8rem 1.5rem;
+                width: 94%;
+                max-width: 95%;
+                border-radius: 2.5rem;
+            }
+        }
+
+        h2 {
+            font-weight: 600;
+            letter-spacing: 3px;
+            font-size: 1.5rem;
+            text-transform: uppercase;
+            background: linear-gradient(135deg, #aaffff, #4d9eff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 1.8rem;
+        }
+
+        /* LARGE DIGITAL TIMER - BÖYÜDÜLDÜ */
+        .timer-digits {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 800;
+            font-size: 12rem;      /* Əvvəl 9rem idi, indi daha böyük */
+            letter-spacing: 12px;
+            background: linear-gradient(145deg, #f0f9ff, #c9e9ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 20px rgba(0, 200, 255, 0.4);
+            margin: 0.8rem 0;
+            transition: all 0.1s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            line-height: 1.1;
+        }
+
+        /* color override classes */
+        .timer-digits.orange-glow {
+            background: linear-gradient(145deg, #ffb347, #ff8c1a);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 20px rgba(255, 100, 0, 0.7);
+        }
+
+        .timer-digits.red-pulse {
+            background: linear-gradient(145deg, #ff4d4d, #ff1a1a);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: pulseWarning 0.8s ease-in-out infinite;
+            text-shadow: 0 0 25px rgba(255, 0, 0, 0.9);
+        }
+
+        @keyframes pulseWarning {
+            0% { opacity: 1; text-shadow: 0 0 0px rgba(255,0,0,0.4); }
+            50% { opacity: 0.92; text-shadow: 0 0 22px rgba(255,50,0,1); }
+            100% { opacity: 1; text-shadow: 0 0 0px rgba(255,0,0,0.4); }
+        }
+
+        /* optional ticking effect */
+        .tick-effect {
+            transform: scale(1.02);
+            transition: transform 0.08s linear;
+        }
+
+        /* button group - daha böyük düymələr */
+        .button-group {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            flex-wrap: wrap;
+            margin: 2.5rem 0 1.5rem;
+        }
+
+        .ctrl-btn {
+            background: rgba(20, 30, 55, 0.75);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(0, 255, 255, 0.5);
+            padding: 1rem 2.4rem;
+            font-family: 'Inter', sans-serif;
+            font-weight: 700;
+            font-size: 1.3rem;
+            letter-spacing: 1px;
+            border-radius: 70px;
+            color: #eef5ff;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .ctrl-btn:hover:not(:disabled) {
+            background: rgba(0, 200, 255, 0.25);
+            border-color: #0cf;
+            transform: translateY(-4px);
+            box-shadow: 0 15px 25px rgba(0, 160, 255, 0.3);
+            color: white;
+        }
+
+        .ctrl-btn:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        .ctrl-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* big start next round button - daha böyük */
+        .next-round-container {
+            margin: 2rem 0 1.2rem;
+        }
+
+        .next-round-btn {
+            background: linear-gradient(135deg, #0b2b44, #0a1c2f);
+            border: 1.5px solid #00e0ff;
+            color: #baf6ff;
+            font-size: 1.9rem;
+            font-weight: 800;
+            padding: 1.2rem 2.5rem;
+            border-radius: 90px;
+            backdrop-filter: blur(8px);
+            width: 85%;
+            max-width: 400px;
+            letter-spacing: 2px;
+            transition: all 0.2s;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(0, 200, 255, 0.4);
+        }
+
+        .next-round-btn:hover {
+            background: linear-gradient(135deg, #0f3e60, #0a2b44);
+            transform: scale(1.02);
+            border-color: #4effff;
+            box-shadow: 0 0 35px #00ccffaa;
+            color: white;
+        }
+
+        /* message area */
+        .message-area {
+            margin-top: 1.5rem;
+            font-size: 1.4rem;
+            font-weight: 600;
+            min-height: 4rem;
+            letter-spacing: 1px;
+            color: #ffd966;
+            text-shadow: 0 0 4px #ffaa33;
+        }
+
+        .final-message {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #ff6b6b;
+            animation: glowMessage 1s ease infinite;
+        }
+
+        @keyframes glowMessage {
+            0% { text-shadow: 0 0 2px #ff4444; }
+            100% { text-shadow: 0 0 18px #ff8888; }
+        }
+
+        hr {
+            margin: 1.5rem 0 1rem;
+            border-color: rgba(0, 255, 255, 0.25);
+        }
+
+        /* Location & branding style - daha böyük və oxunaqlı */
+        .branding {
+            margin-top: 0.8rem;
+            font-size: 1.2rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            color: white;
+            opacity: 0.95;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            font-family: 'Inter', monospace;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(5px);
+            padding: 10px 24px;
+            border-radius: 80px;
+            width: fit-content;
+            margin-left: auto;
+            margin-right: auto;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            transition: all 0.2s;
+        }
+        .branding span:first-child {
+            font-size: 1.5rem;
+            filter: drop-shadow(0 0 3px rgba(0,200,255,0.6));
+        }
+        .branding:hover {
+            opacity: 1;
+            border-color: rgba(0, 255, 255, 0.6);
+            background: rgba(0, 0, 0, 0.45);
+        }
+
+        /* responsive düzəlişlər - kiçik ekranlarda da böyük görünsün */
+        @media (max-width: 650px) {
+            .timer-digits {
+                font-size: 6rem;
+                letter-spacing: 6px;
+            }
+            .ctrl-btn {
+                padding: 0.6rem 1.4rem;
+                font-size: 1rem;
+            }
+            .next-round-btn {
+                font-size: 1.4rem;
+                padding: 0.8rem 1.2rem;
+            }
+            .branding {
+                font-size: 0.9rem;
+                padding: 6px 16px;
+            }
+            .branding span:first-child {
+                font-size: 1.2rem;
+            }
+            h2 {
+                font-size: 1.1rem;
+            }
+        }
+
+        @media (min-width: 1400px) {
+            .timer-panel {
+                max-width: 1100px;
+            }
+            .timer-digits {
+                font-size: 14rem;
+                letter-spacing: 15px;
+            }
+            .ctrl-btn {
+                font-size: 1.6rem;
+                padding: 1.2rem 3rem;
+            }
+            .branding {
+                font-size: 1.4rem;
+                gap: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="timer-panel">
+    <h2>⚡ HACKATHON STAGE TIMER ⚡</h2>
+    <div class="timer-digits" id="timerDisplay">05:00</div>
+    
+    <div class="button-group">
+        <button class="ctrl-btn" id="startBtn">▶ START</button>
+        <button class="ctrl-btn" id="pauseResumeBtn">⏸ PAUSE</button>
+        <button class="ctrl-btn" id="resetBtn">⟳ RESET</button>
+    </div>
+
+    <!-- dynamic next round trigger (appears after round1 ends) -->
+    <div id="nextRoundWrapper" class="next-round-container" style="display: none;">
+        <button id="nextRoundBtn" class="next-round-btn">⚡ START NEXT ROUND ⚡</button>
+    </div>
+
+    <div id="messageBox" class="message-area"></div>
+    <hr />
+    
+    <!-- Brand new: AzTU İnkubasiya Mərkəzi with location marker (white) - DAHA BÖYÜK -->
+    <div class="branding">
+        <span>📍</span>
+        <span>AzTU İnkubasiya Mərkəzi</span>
+    </div>
+</div>
+
+<script>
+    // ------------------- DOM Elements -------------------
+    const timerDisplay = document.getElementById('timerDisplay');
+    const startBtn = document.getElementById('startBtn');
+    const pauseResumeBtn = document.getElementById('pauseResumeBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const nextRoundWrapper = document.getElementById('nextRoundWrapper');
+    const nextRoundBtn = document.getElementById('nextRoundBtn');
+    const messageBox = document.getElementById('messageBox');
+
+    // ------------------- Timer State Variables ----------------
+    let remainingSeconds = 300;      // 5 minutes = 300 seconds (initial)
+    let timerInterval = null;
+    let timerState = 'idle';          // 'idle', 'running', 'paused'
+    let currentRound = 1;             // 1 = 5min round, 2 = 3min round
+    let waitingForNextRound = false;   // true after round1 finishes, before user clicks "Start Next Round"
+    let round2Finished = false;        // prevent actions after round2 ends
+    
+    // Audio context for subtle beep (Web Audio, lazy init on user interaction)
+    let audioCtx = null;
+
+    // Helper: ensure audio context is ready (call on first user gesture)
+    function initAudioContext() {
+        if (audioCtx) return audioCtx;
+        try {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            return audioCtx;
+        } catch(e) {
+            console.warn("Web Audio not supported");
+            return null;
+        }
+    }
+
+    // Resume audio context on user interaction (required by browsers)
+    function enableAudioOnUserGesture() {
+        if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        } else if (!audioCtx) {
+            initAudioContext();
+            if (audioCtx) audioCtx.resume().catch(e=>console.log);
+        }
+    }
+
+    // play short beep (finish sound)
+    function playFinishBeep() {
+        try {
+            if (!audioCtx) {
+                initAudioContext();
+            }
+            if (!audioCtx || audioCtx.state !== 'running') {
+                if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+                return;
+            }
+            const now = audioCtx.currentTime;
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            oscillator.frequency.value = 880;
+            gainNode.gain.setValueAtTime(0.2, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+            oscillator.start();
+            oscillator.stop(now + 0.5);
+        } catch(err) {
+            // silent fail
+        }
+    }
+
+    // Update timer display (MM:SS) + apply color logic + optional tick effect
+    function updateDisplay() {
+        if (!timerDisplay) return;
+        const mins = Math.floor(remainingSeconds / 60);
+        const secs = remainingSeconds % 60;
+        const formatted = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        timerDisplay.innerText = formatted;
+        
+        timerDisplay.classList.remove('orange-glow', 'red-pulse');
+        
+        if (remainingSeconds <= 10 && remainingSeconds > 0) {
+            timerDisplay.classList.add('red-pulse');
+        } else if (remainingSeconds <= 60) {
+            timerDisplay.classList.add('orange-glow');
+        }
+        
+        timerDisplay.classList.add('tick-effect');
+        setTimeout(() => {
+            if (timerDisplay) timerDisplay.classList.remove('tick-effect');
+        }, 100);
+    }
+    
+    function stopTimer() {
+        if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+    }
+    
+    // core countdown logic
+    function countdownTick() {
+        if (remainingSeconds <= 0) {
+            stopTimer();
+            timerState = 'idle';
+            
+            if (currentRound === 1 && !waitingForNextRound && !round2Finished) {
+                waitingForNextRound = true;
+                startBtn.disabled = true;
+                pauseResumeBtn.disabled = true;
+                nextRoundWrapper.style.display = 'block';
+                messageBox.innerHTML = '<span style="color:#0cf;">✓ Round 1 completed! Press "Start Next Round" for final sprint.</span>';
+                playFinishBeep();
+                updateDisplay();
+            } 
+            else if (currentRound === 2 && !round2Finished) {
+                round2Finished = true;
+                timerState = 'idle';
+                waitingForNextRound = false;
+                startBtn.disabled = true;
+                pauseResumeBtn.disabled = true;
+                nextRoundWrapper.style.display = 'none';
+                messageBox.innerHTML = '<div class="final-message">⏰ TIME IS UP! ⏰</div>';
+                playFinishBeep();
+                updateDisplay();
+            }
+            return;
+        }
+        
+        remainingSeconds--;
+        updateDisplay();
+    }
+    
+    function startCountdown() {
+        if (timerInterval) stopTimer();
+        timerState = 'running';
+        timerInterval = setInterval(() => {
+            countdownTick();
+        }, 1000);
+        pauseResumeBtn.innerText = '⏸ PAUSE';
+    }
+    
+    function pauseTimer() {
+        if (timerState === 'running') {
+            stopTimer();
+            timerState = 'paused';
+            pauseResumeBtn.innerText = '▶ RESUME';
+        }
+    }
+    
+    function resumeTimer() {
+        if (timerState === 'paused' && remainingSeconds > 0) {
+            timerState = 'running';
+            timerInterval = setInterval(() => {
+                countdownTick();
+            }, 1000);
+            pauseResumeBtn.innerText = '⏸ PAUSE';
+        }
+    }
+    
+    function fullReset() {
+        stopTimer();
+        remainingSeconds = 300;
+        currentRound = 1;
+        waitingForNextRound = false;
+        round2Finished = false;
+        timerState = 'idle';
+        startBtn.disabled = false;
+        pauseResumeBtn.disabled = false;
+        pauseResumeBtn.innerText = '⏸ PAUSE';
+        nextRoundWrapper.style.display = 'none';
+        messageBox.innerHTML = '';
+        updateDisplay();
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = null;
+    }
+    
+    function handleStart() {
+        if (!audioCtx) {
+            initAudioContext();
+            enableAudioOnUserGesture();
+        } else if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+        if (timerState === 'idle' && !waitingForNextRound && !round2Finished && remainingSeconds > 0) {
+            startCountdown();
+        }
+    }
+    
+    function handlePauseResume() {
+        if (waitingForNextRound || round2Finished) return;
+        if (timerState === 'running') {
+            pauseTimer();
+        } else if (timerState === 'paused') {
+            resumeTimer();
+        }
+    }
+    
+    function startNextRound() {
+        if (!waitingForNextRound || round2Finished) return;
+        if (!audioCtx) {
+            initAudioContext();
+            enableAudioOnUserGesture();
+        } else if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+        stopTimer();
+        currentRound = 2;
+        remainingSeconds = 180;
+        waitingForNextRound = false;
+        round2Finished = false;
+        timerState = 'idle';
+        nextRoundWrapper.style.display = 'none';
+        startBtn.disabled = false;
+        pauseResumeBtn.disabled = false;
+        messageBox.innerHTML = '';
+        updateDisplay();
+        if (remainingSeconds > 0) {
+            startCountdown();
+        }
+    }
+    
+    function syncUIControls() {
+        if (waitingForNextRound || round2Finished) {
+            startBtn.disabled = true;
+            pauseResumeBtn.disabled = true;
+        } else {
+            startBtn.disabled = false;
+            pauseResumeBtn.disabled = false;
+        }
+        if (round2Finished) {
+            pauseResumeBtn.disabled = true;
+            startBtn.disabled = true;
+        }
+        if (timerState === 'running') pauseResumeBtn.innerText = '⏸ PAUSE';
+        else if (timerState === 'paused') pauseResumeBtn.innerText = '▶ RESUME';
+        else pauseResumeBtn.innerText = '⏸ PAUSE';
+    }
+    
+    function resetHandler() {
+        fullReset();
+        syncUIControls();
+        messageBox.innerHTML = '';
+    }
+    
+    function enableAudioOnAnyAction() {
+        if (!audioCtx) initAudioContext();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    
+    function bindEvents() {
+        startBtn.addEventListener('click', () => {
+            enableAudioOnAnyAction();
+            handleStart();
+            syncUIControls();
+        });
+        pauseResumeBtn.addEventListener('click', () => {
+            enableAudioOnAnyAction();
+            handlePauseResume();
+            syncUIControls();
+        });
+        resetBtn.addEventListener('click', () => {
+            enableAudioOnAnyAction();
+            resetHandler();
+            syncUIControls();
+        });
+        nextRoundBtn.addEventListener('click', () => {
+            enableAudioOnAnyAction();
+            startNextRound();
+            syncUIControls();
+        });
+    }
+    
+    // enhanced tick for UI sync
+    const originalCountdownTick = countdownTick;
+    function enhancedTick() {
+        originalCountdownTick();
+        if (remainingSeconds === 0 || waitingForNextRound || round2Finished) {
+            syncUIControls();
+        }
+    }
+    countdownTick = enhancedTick;
+    
+    const originalStartNextRound = startNextRound;
+    function enhancedStartNextRound() {
+        originalStartNextRound();
+        syncUIControls();
+        updateDisplay();
+    }
+    startNextRound = enhancedStartNextRound;
+    
+    function init() {
+        fullReset();
+        bindEvents();
+        syncUIControls();
+        updateDisplay();
+        pauseResumeBtn.innerText = '⏸ PAUSE';
+    }
+    
+    document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
